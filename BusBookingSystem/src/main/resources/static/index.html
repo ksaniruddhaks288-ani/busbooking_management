@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bus Booking System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); min-height: 100vh; padding: 40px 0; }
+        .main-card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); padding: 40px; border: none; }
+        .title-icon { color: #6c5ce7; margin-right: 10px; }
+        .form-control, .form-select { border-radius: 10px; padding: 12px 15px; border: 1px solid #dfe6e9; transition: all 0.3s ease; }
+        .form-control:focus, .form-select:focus { box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.15); border-color: #6c5ce7; }
+        .readonly-input { background-color: #f1f2f6 !important; cursor: not-allowed; font-weight: 600; color: #2d3436; }
+        .btn-book { background: linear-gradient(to right, #6c5ce7, #a29bfe); border: none; border-radius: 10px; padding: 14px; font-weight: 600; font-size: 18px; letter-spacing: 0.5px; transition: all 0.3s ease; }
+        .btn-book:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4); }
+        .table-custom { border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .table-custom thead { background: #6c5ce7; color: white; }
+        .table-custom tbody tr:hover { background-color: #f8f9fa; transition: background-color 0.2s ease; }
+        .error-msg { color: #e74c3c; font-weight: 500; margin-top: 15px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            <div class="main-card">
+                <h2 class="text-center fw-bold mb-5"><i class="fa-solid fa-bus title-icon"></i>Bus Booking System</h2>
+                
+                <form id="bookingForm">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small fw-bold">Passenger Name</label>
+                            <input type="text" class="form-control" id="passengerName" placeholder="Enter name" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small fw-bold">Bus Number</label>
+                            <input type="text" class="form-control readonly-input" id="busNumber" value="MH-12-1234" readonly required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small fw-bold">Bus Type</label>
+                            <select class="form-select" id="busType" required>
+                                <option value="Non-AC">Non-AC</option>
+                                <option value="AC">AC</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold">Source City</label>
+                            <select class="form-select" id="source" required>
+                                <option value="" selected disabled>Select Source</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold">Destination City</label>
+                            <select class="form-select" id="destination" required>
+                                <option value="" selected disabled>Select Destination</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Travel Date and Time -->
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold">Travel Date</label>
+                            <input type="date" class="form-control" id="travelDate" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold">Travel Time</label>
+                            <input type="time" class="form-control" id="travelTime" required>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold">Seat Number</label>
+                            <select class="form-select" id="seatNumber" required>
+                                <option value="" selected disabled>Select Seat</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold">Ticket Fare (₹)</label>
+                            <input type="number" class="form-control readonly-input" id="ticketFare" placeholder="Auto" readonly required>
+                        </div>
+                    </div>
+                    <button type="submit" id="submitBtn" class="btn btn-primary btn-book w-100 mb-3" disabled>
+                        <i class="fa-solid fa-ticket me-2"></i> Book Ticket
+                    </button>
+                    <div id="errorMessage" class="error-msg text-center"></div>
+                </form>
+
+                <hr class="my-5">
+                <h4 class="fw-bold mb-4 text-secondary"><i class="fa-solid fa-list-ul me-2"></i>Current Bookings</h4>
+                <div class="table-responsive table-custom">
+                    <table class="table table-hover align-middle text-center mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Passenger</th>
+                                <th>Bus Details</th>
+                                <th>Route</th>
+                                <th>Date & Time</th>
+                                <th>Seat</th>
+                                <th>Fare</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Edit Booking</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editBookingId">
+        <div class="mb-3">
+            <label class="form-label fw-bold">New Travel Date</label>
+            <input type="date" class="form-control" id="editTravelDate" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-bold">New Travel Time</label>
+            <input type="time" class="form-control" id="editTravelTime" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const API_URL = '/api/v1/bus-bookings';
+    const ROUTES_API = '/api/v1/bus-bookings/routes';
+    let allCities = [];
+    const FARE_PER_KM = 5.0;
+    let allBookingsData = []; // Store data for editing
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('travelDate').setAttribute('min', today);
+    document.getElementById('editTravelDate').setAttribute('min', today);
+
+    async function loadCities() {
+        try {
+            const response = await fetch(ROUTES_API);
+            const data = await response.json();
+            const cityMap = new Map();
+            data.forEach(route => { cityMap.set(route.source, route.distanceInKm); });
+            allCities = Array.from(cityMap, ([name, distance]) => ({ name, distance }));
+
+            const sourceSelect = document.getElementById('source');
+            const destSelect = document.getElementById('destination');
+
+            allCities.forEach(city => {
+                sourceSelect.innerHTML += `<option value="${city.name}">${city.name}</option>`;
+                destSelect.innerHTML += `<option value="${city.name}">${city.name}</option>`;
+            });
+        } catch (error) { console.error("Error loading cities:", error); }
+    }
+
+    function calculateFare() {
+        const source = document.getElementById('source').value;
+        const destination = document.getElementById('destination').value;
+        const fareInput = document.getElementById('ticketFare');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorDiv = document.getElementById('errorMessage');
+
+        errorDiv.innerHTML = ''; 
+
+        if (source && destination) {
+            if (source === destination) {
+                fareInput.value = '';
+                submitBtn.disabled = true;
+                errorDiv.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Source and Destination cannot be the same.';
+                document.getElementById('destination').value = "";
+                return;
+            }
+
+            const sourceCity = allCities.find(c => c.name === source);
+            const destCity = allCities.find(c => c.name === destination);
+
+            if (sourceCity && destCity) {
+                let distanceBetweenCities = Math.abs(sourceCity.distance - destCity.distance);
+                if (distanceBetweenCities === 0) distanceBetweenCities = 50; 
+                let calculatedFare = distanceBetweenCities * FARE_PER_KM;
+                fareInput.value = calculatedFare.toFixed(2);
+                submitBtn.disabled = false;
+            }
+        } else {
+            fareInput.value = '';
+            submitBtn.disabled = true;
+        }
+    }
+
+    async function checkSeatAvailability() {
+        const travelDate = document.getElementById('travelDate').value;
+        const seatSelect = document.getElementById('seatNumber');
+        seatSelect.innerHTML = '<option value="" selected disabled>Select Seat</option>';
+        
+        let bookedSeats = [];
+        if (travelDate) {
+            try {
+                const response = await fetch(`${API_URL}/reports/date?travelDate=${travelDate}`);
+                const bookings = await response.json();
+                bookedSeats = bookings.map(b => b.seatNumber);
+            } catch (e) { console.error(e); }
+        }
+
+        for (let i = 1; i <= 50; i++) {
+            const isBooked = bookedSeats.includes(i);
+            seatSelect.innerHTML += `<option value="${i}" ${isBooked ? 'disabled' : ''}>Seat ${i} ${isBooked ? '(Booked)' : ''}</option>`;
+        }
+    }
+
+    document.getElementById('source').addEventListener('change', calculateFare);
+    document.getElementById('destination').addEventListener('change', calculateFare);
+    document.getElementById('travelDate').addEventListener('change', checkSeatAvailability);
+
+    async function loadBookings() {
+        try {
+            const response = await fetch(API_URL);
+            allBookingsData = await response.json();
+            const tbody = document.getElementById('bookingTableBody');
+            tbody.innerHTML = ''; 
+
+            allBookingsData.forEach(booking => {
+                const bType = booking.busType || 'Non-AC'; 
+                const badgeColor = bType === 'AC' ? 'bg-info text-dark' : 'bg-secondary';
+                const bTime = booking.travelTime ? booking.travelTime : 'N/A';
+                
+                const row = `<tr>
+                    <td><span class="badge bg-secondary">#${booking.bookingId}</span></td>
+                    <td class="fw-bold">${booking.passengerName}</td>
+                    <td>${booking.busNumber} <br><span class="badge ${badgeColor}">${bType}</span></td>
+                    <td><span class="badge bg-primary text-wrap">${booking.source} to ${booking.destination}</span></td>
+                    <td>${booking.travelDate} <br><small class="text-muted fw-bold">${bTime}</small></td>
+                    <td><span class="badge bg-success">Seat ${booking.seatNumber}</span></td>
+                    <td class="fw-bold text-success">₹${booking.ticketFare}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditModal(${booking.bookingId})"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="cancelBooking(${booking.bookingId})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        } catch (error) { console.error("Error loading bookings:", error); }
+    }
+
+    // CANCEL BOOKING
+    async function cancelBooking(id) {
+        if (!confirm("Are you sure you want to cancel this booking?")) return;
+        try {
+            const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            if (response.ok) {
+                loadBookings();
+                checkSeatAvailability();
+            } else {
+                alert("Failed to cancel booking.");
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    // OPEN EDIT MODAL
+    function openEditModal(id) {
+        const booking = allBookingsData.find(b => b.bookingId === id);
+        if (booking) {
+            document.getElementById('editBookingId').value = booking.bookingId;
+            document.getElementById('editTravelDate').value = booking.travelDate;
+            document.getElementById('editTravelTime').value = booking.travelTime || "";
+            
+            const modal = new bootstrap.Modal(document.getElementById('editModal'));
+            modal.show();
+        }
+    }
+
+    // SAVE EDIT
+    async function saveEdit() {
+        const id = document.getElementById('editBookingId').value;
+        const newDate = document.getElementById('editTravelDate').value;
+        const newTime = document.getElementById('editTravelTime').value;
+        
+        if(!newDate || !newTime) {
+            alert("Please select both date and time.");
+            return;
+        }
+
+        const booking = allBookingsData.find(b => b.bookingId === parseInt(id));
+        
+        // Update the local object
+        booking.travelDate = newDate;
+        booking.travelTime = newTime;
+
+        try {
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(booking)
+            });
+
+            if (response.ok) {
+                bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+                loadBookings();
+                checkSeatAvailability();
+            } else {
+                const err = await response.json();
+                alert("Error updating: " + JSON.stringify(err));
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    document.getElementById('bookingForm').addEventListener('submit', async function(event) {
+        event.preventDefault();
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.innerHTML = ''; 
+
+        const bookingData = {
+            passengerName: document.getElementById('passengerName').value,
+            busNumber: document.getElementById('busNumber').value,
+            busType: document.getElementById('busType').value,
+            source: document.getElementById('source').value,
+            destination: document.getElementById('destination').value,
+            travelDate: document.getElementById('travelDate').value,
+            travelTime: document.getElementById('travelTime').value,
+            seatNumber: parseInt(document.getElementById('seatNumber').value),
+            ticketFare: parseFloat(document.getElementById('ticketFare').value)
+        };
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bookingData)
+            });
+
+            if (response.ok) {
+                this.reset(); 
+                document.getElementById('busNumber').value = "MH-12-1234";
+                document.getElementById('ticketFare').value = "";
+                document.getElementById('submitBtn').disabled = true;
+                
+                errorDiv.className = "text-success fw-bold text-center mt-3";
+                errorDiv.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Booking Successful!';
+                setTimeout(() => { errorDiv.innerHTML = ''; errorDiv.className = "error-msg text-center"; }, 3000);
+
+                loadBookings(); 
+                checkSeatAvailability();
+            } else {
+                const errorData = await response.json();
+                errorDiv.className = "error-msg text-center";
+                errorDiv.innerHTML = errorData.details ? Object.values(errorData.details).join('<br>') : JSON.stringify(errorData);
+            }
+        } catch (error) {
+            errorDiv.className = "error-msg text-center";
+            errorDiv.innerHTML = "Failed to connect to the server.";
+        }
+    });
+
+    loadCities();
+    loadBookings();
+    checkSeatAvailability();
+</script>
+</body>
+</html>
