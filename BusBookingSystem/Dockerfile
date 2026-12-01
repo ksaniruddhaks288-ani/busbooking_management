@@ -1,23 +1,17 @@
-# Use Java 17 as the base image
-FROM eclipse-temurin:17-jdk-alpine
+# Use Java 17 with Maven as the base image
+FROM maven:3.9-eclipse-temurin-17-alpine
 
-# Set the working directory
+# Set working directory
 WORKDIR /app
 
-# Copy the entire repository into the container
+# Copy the entire project
 COPY . .
 
-# Move into the subfolder
+# Move into the project folder
 WORKDIR /app/BusBookingSystem
 
-# Give execute permission to mvnw
-RUN chmod +x mvnw
-
-# Download dependencies
-RUN ./mvnw dependency:go-offline
-
-# Build the application (skip tests for faster deployment)
-RUN ./mvnw clean package -DskipTests
+# Build the application
+RUN mvn clean package -DskipTests
 
 # Run the application
 ENTRYPOINT ["java", "-jar", "target/*.jar"]
