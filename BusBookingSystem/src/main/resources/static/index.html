@@ -66,7 +66,16 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label text-muted small fw-bold">Travel Time</label>
-                            <input type="time" class="form-control" id="travelTime" required>
+                            <select class="form-select" id="travelTime" required>
+                                <option value="" selected disabled>Select Time</option>
+                                <option value="06:00 AM">06:00 AM (Early Morning)</option>
+                                <option value="08:30 AM">08:30 AM (Morning)</option>
+                                <option value="11:00 AM">11:00 AM (Late Morning)</option>
+                                <option value="02:00 PM">02:00 PM (Afternoon)</option>
+                                <option value="05:30 PM">05:30 PM (Evening)</option>
+                                <option value="09:00 PM">09:00 PM (Night)</option>
+                                <option value="11:30 PM">11:30 PM (Late Night)</option>
+                            </select>
                         </div>
                         
                         <div class="col-md-3">
@@ -126,7 +135,16 @@
         </div>
         <div class="mb-3">
             <label class="form-label fw-bold">New Travel Time</label>
-            <input type="time" class="form-control" id="editTravelTime" required>
+            <select class="form-select" id="editTravelTime" required>
+                <option value="" selected disabled>Select Time</option>
+                <option value="06:00 AM">06:00 AM (Early Morning)</option>
+                <option value="08:30 AM">08:30 AM (Morning)</option>
+                <option value="11:00 AM">11:00 AM (Late Morning)</option>
+                <option value="02:00 PM">02:00 PM (Afternoon)</option>
+                <option value="05:30 PM">05:30 PM (Evening)</option>
+                <option value="09:00 PM">09:00 PM (Night)</option>
+                <option value="11:30 PM">11:30 PM (Late Night)</option>
+            </select>
         </div>
       </div>
       <div class="modal-footer">
@@ -295,7 +313,6 @@
 
         const booking = allBookingsData.find(b => b.bookingId === parseInt(id));
         
-        // Update the local object
         booking.travelDate = newDate;
         booking.travelTime = newTime;
 
