@@ -13,5 +13,5 @@ WORKDIR /app/BusBookingSystem
 # Build the application
 RUN mvn clean package -DskipTests
 
-# Run the application
+# Run the application (Pointing to the correct subfolder)
 ENTRYPOINT ["java", "-jar", "target/*.jar"]
