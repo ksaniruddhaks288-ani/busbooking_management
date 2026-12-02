@@ -14,6 +14,6 @@ public interface BusRepository extends JpaRepository<BusBooking, Integer> {
     List<BusBooking> findByTravelDate(LocalDate travelDate);
     List<BusBooking> findByPassengerNameIgnoreCase(String passengerName);
     
-    // This fixes the error you had
+    // Method to find bookings for a specific bus on a specific date
     List<BusBooking> findByBusNumberAndTravelDate(String busNumber, LocalDate travelDate);
 }

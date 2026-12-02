@@ -32,7 +32,7 @@ public class BusBookingDTO {
 
     @NotNull(message = "Seat number is required")
     @Min(value = 1, message = "Seat number must be at least 1")
-    @Max(value = 50, message = "Seat number cannot exceed 50")
+    @Max(value = 30, message = "Seat number cannot exceed 30")
     private Integer seatNumber;
 
     @NotNull(message = "Ticket fare is required")

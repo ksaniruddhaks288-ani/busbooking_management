@@ -40,11 +40,11 @@ public class BusBooking {
 
     @NotBlank(message = "Travel time is required")
     @Column(nullable = false)
-    private String travelTime; // e.g. "14:30"
+    private String travelTime;
 
     @NotNull(message = "Seat number is required")
     @Min(value = 1, message = "Seat number must be at least 1")
-    @Max(value = 50, message = "Seat number cannot exceed 50")
+    @Max(value = 30, message = "Seat number cannot exceed 30")
     @Column(nullable = false)
     private Integer seatNumber;
 

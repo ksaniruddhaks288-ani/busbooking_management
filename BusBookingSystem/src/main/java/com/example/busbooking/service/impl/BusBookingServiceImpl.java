@@ -24,12 +24,12 @@ public class BusBookingServiceImpl implements BusBookingService {
 
     @Override
     public BusBookingDTO addBooking(BusBookingDTO dto) {
-        // Check for duplicate seat
+        // Check if the seat is booked FOR THIS SPECIFIC BUS on the date
         List<BusBooking> existingBookings = busRepository.findByBusNumberAndTravelDate(dto.getBusNumber(), dto.getTravelDate());
         boolean exists = existingBookings.stream().anyMatch(b -> b.getSeatNumber().equals(dto.getSeatNumber()));
         
         if (exists) {
-            throw new DuplicateSeatException("This seat is already booked for this bus on the selected travel date");
+            throw new DuplicateSeatException("This seat is already booked for Bus " + dto.getBusNumber() + " on the selected travel date");
         }
 
         BusBooking booking = new BusBooking();

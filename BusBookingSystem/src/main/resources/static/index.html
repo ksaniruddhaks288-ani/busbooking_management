@@ -20,6 +20,18 @@
         .table-custom thead { background: #6c5ce7; color: white; }
         .table-custom tbody tr:hover { background-color: #f8f9fa; transition: background-color 0.2s ease; }
         .error-msg { color: #e74c3c; font-weight: 500; margin-top: 15px; }
+
+        /* Seat Map Styles */
+        .seat-map-container { display: flex; flex-direction: column; align-items: center; margin-top: 10px;}
+        .bus-body { background: #f8f9fa; padding: 20px 30px; border-radius: 30px 30px 10px 10px; border: 2px solid #dfe6e9; position: relative; max-width: 320px; }
+        .driver { text-align: right; font-weight: bold; color: #6c757d; margin-bottom: 15px; border-bottom: 2px dashed #ced4da; padding-bottom: 10px; }
+        .seat-map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .seat { width: 50px; height: 50px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; cursor: pointer; transition: all 0.2s ease; border: 2px solid transparent; }
+        .seat.available { background-color: #e9ecef; color: #495057; border-color: #ced4da; }
+        .seat.available:hover { background-color: #d1d8dd; transform: scale(1.05); }
+        .seat.selected { background-color: #6c5ce7; color: white; border-color: #5a4bcf; transform: scale(1.1); box-shadow: 0 4px 10px rgba(108, 92, 231, 0.4);}
+        .seat.booked { background-color: #ff7675; color: white; cursor: not-allowed; opacity: 0.5; }
+        .aisle { width: 50px; } 
     </style>
 </head>
 <body>
@@ -37,7 +49,9 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label text-muted small fw-bold">Bus Number</label>
-                            <input type="text" class="form-control readonly-input" id="busNumber" value="MH-12-1234" readonly required>
+                            <!-- This now shows the actual assigned bus -->
+                            <input type="text" class="form-control readonly-input" id="busNumberDisplay" value="Select Route First" readonly>
+                            <input type="hidden" id="busNumber" value="">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label text-muted small fw-bold">Bus Type</label>
@@ -59,12 +73,11 @@
                             </select>
                         </div>
                         
-                        <!-- Travel Date and Time -->
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label text-muted small fw-bold">Travel Date</label>
                             <input type="date" class="form-control" id="travelDate" required>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label text-muted small fw-bold">Travel Time</label>
                             <select class="form-select" id="travelTime" required>
                                 <option value="" selected disabled>Select Time</option>
@@ -77,19 +90,24 @@
                                 <option value="11:30 PM">11:30 PM (Late Night)</option>
                             </select>
                         </div>
-                        
-                        <div class="col-md-3">
-                            <label class="form-label text-muted small fw-bold">Seat Number</label>
-                            <select class="form-select" id="seatNumber" required>
-                                <option value="" selected disabled>Select Seat</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label text-muted small fw-bold">Ticket Fare (₹)</label>
                             <input type="number" class="form-control readonly-input" id="ticketFare" placeholder="Auto" readonly required>
                         </div>
+                        
+                        <div class="col-md-12 text-center">
+                            <label class="form-label text-muted small fw-bold text-center w-100 d-block mb-1">Select Seat</label>
+                            <p class="text-muted small text-center mb-3">(Seats are tied to the auto-assigned bus and selected date)</p>
+                            <div class="seat-map-container">
+                                <div class="bus-body">
+                                    <div class="driver"><i class="fa-solid fa-steering-wheel"></i> Driver</div>
+                                    <div class="seat-map" id="seatMap"></div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="selectedSeat" required>
+                        </div>
                     </div>
-                    <button type="submit" id="submitBtn" class="btn btn-primary btn-book w-100 mb-3" disabled>
+                    <button type="submit" id="submitBtn" class="btn btn-primary btn-book w-100 mt-4 mb-3" disabled>
                         <i class="fa-solid fa-ticket me-2"></i> Book Ticket
                     </button>
                     <div id="errorMessage" class="error-msg text-center"></div>
@@ -161,7 +179,11 @@
     const ROUTES_API = '/api/v1/bus-bookings/routes';
     let allCities = [];
     const FARE_PER_KM = 5.0;
-    let allBookingsData = []; // Store data for editing
+    let allBookingsData = []; 
+    let currentlySelectedSeat = null;
+
+    // List of all available buses in the fleet
+    const availableBuses = ["MH-12-1234", "MH-14-5678", "KA-01-9999", "DL-01-1111"];
 
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('travelDate').setAttribute('min', today);
@@ -219,29 +241,91 @@
         }
     }
 
-    async function checkSeatAvailability() {
+    // --- REAL-WORLD AUTO-ASSIGN BUS LOGIC ---
+    async function generateSeatMap() {
         const travelDate = document.getElementById('travelDate').value;
-        const seatSelect = document.getElementById('seatNumber');
-        seatSelect.innerHTML = '<option value="" selected disabled>Select Seat</option>';
+        const source = document.getElementById('source').value;
+        const destination = document.getElementById('destination').value;
         
-        let bookedSeats = [];
-        if (travelDate) {
-            try {
-                const response = await fetch(`${API_URL}/reports/date?travelDate=${travelDate}`);
-                const bookings = await response.json();
-                bookedSeats = bookings.map(b => b.seatNumber);
-            } catch (e) { console.error(e); }
+        const seatMapDiv = document.getElementById('seatMap');
+        seatMapDiv.innerHTML = '';
+        currentlySelectedSeat = null;
+        document.getElementById('selectedSeat').value = '';
+
+        // Auto-assign a specific bus from the fleet based on the route
+        let assignedBus = "Select Route First"; 
+        if (source && destination) {
+            const routeString = source + destination;
+            let charSum = 0;
+            for (let i = 0; i < routeString.length; i++) {
+                charSum += routeString.charCodeAt(i);
+            }
+            // Pick one of the actual buses
+            assignedBus = availableBuses[charSum % availableBuses.length];
         }
 
-        for (let i = 1; i <= 50; i++) {
+        // Update the UI to show the real bus number
+        document.getElementById('busNumber').value = assignedBus;
+        document.getElementById('busNumberDisplay').value = assignedBus;
+
+        // If no date or route is selected, don't draw seats
+        if (!travelDate || !source || !destination) {
+            return;
+        }
+
+        // Fetch booked seats for this specific bus and date
+        let bookedSeats = [];
+        try {
+            const response = await fetch(`${API_URL}/reports/date?travelDate=${travelDate}`);
+            const bookings = await response.json();
+            const busBookings = bookings.filter(b => b.busNumber === assignedBus);
+            bookedSeats = busBookings.map(b => b.seatNumber);
+        } catch (e) { console.error(e); }
+
+        // Draw the seats
+        for (let i = 1; i <= 30; i++) {
+            const seat = document.createElement('div');
             const isBooked = bookedSeats.includes(i);
-            seatSelect.innerHTML += `<option value="${i}" ${isBooked ? 'disabled' : ''}>Seat ${i} ${isBooked ? '(Booked)' : ''}</option>`;
+            
+            const rowLetter = String.fromCharCode(64 + Math.ceil(i / 5)); 
+            const colNumber = (i - 1) % 5 + 1;
+            const seatLabel = rowLetter + colNumber;
+
+            seat.className = `seat ${isBooked ? 'booked' : 'available'}`;
+            seat.innerText = seatLabel;
+            seat.dataset.seatNumber = i;
+
+            if (!isBooked) {
+                seat.onclick = () => selectSeat(seat, i);
+            }
+
+            seatMapDiv.appendChild(seat);
+
+            if (i % 5 === 2) {
+                const aisle = document.createElement('div');
+                aisle.className = 'aisle';
+                seatMapDiv.appendChild(aisle);
+            }
         }
     }
 
-    document.getElementById('source').addEventListener('change', calculateFare);
-    document.getElementById('destination').addEventListener('change', calculateFare);
-    document.getElementById('travelDate').addEventListener('change', checkSeatAvailability);
+    function selectSeat(seatElement, seatNumber) {
+        const previousSelected = document.querySelector('.seat.selected');
+        if (previousSelected) {
+            previousSelected.classList.remove('selected');
+            previousSelected.classList.add('available');
+        }
+
+        seatElement.classList.remove('available');
+        seatElement.classList.add('selected');
+        
+        currentlySelectedSeat = seatNumber;
+        document.getElementById('selectedSeat').value = seatNumber;
+    }
+
+    document.getElementById('source').addEventListener('change', () => { calculateFare(); generateSeatMap(); });
+    document.getElementById('destination').addEventListener('change', () => { calculateFare(); generateSeatMap(); });
+    document.getElementById('travelDate').addEventListener('change', generateSeatMap);
 
     async function loadBookings() {
         try {
@@ -255,13 +339,20 @@
                 const badgeColor = bType === 'AC' ? 'bg-info text-dark' : 'bg-secondary';
                 const bTime = booking.travelTime ? booking.travelTime : 'N/A';
                 
+                let seatLabel = booking.seatNumber;
+                if (typeof booking.seatNumber === 'number') {
+                    const rowLetter = String.fromCharCode(64 + Math.ceil(booking.seatNumber / 5));
+                    const colNumber = (booking.seatNumber - 1) % 5 + 1;
+                    seatLabel = rowLetter + colNumber;
+                }
+
                 const row = `<tr>
                     <td><span class="badge bg-secondary">#${booking.bookingId}</span></td>
                     <td class="fw-bold">${booking.passengerName}</td>
                     <td>${booking.busNumber} <br><span class="badge ${badgeColor}">${bType}</span></td>
                     <td><span class="badge bg-primary text-wrap">${booking.source} to ${booking.destination}</span></td>
                     <td>${booking.travelDate} <br><small class="text-muted fw-bold">${bTime}</small></td>
-                    <td><span class="badge bg-success">Seat ${booking.seatNumber}</span></td>
+                    <td><span class="badge bg-success">Seat ${seatLabel}</span></td>
                     <td class="fw-bold text-success">₹${booking.ticketFare}</td>
                     <td>
                         <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditModal(${booking.bookingId})"><i class="fa-solid fa-pen"></i></button>
@@ -273,21 +364,19 @@
         } catch (error) { console.error("Error loading bookings:", error); }
     }
 
-    // CANCEL BOOKING
     async function cancelBooking(id) {
         if (!confirm("Are you sure you want to cancel this booking?")) return;
         try {
             const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
             if (response.ok) {
                 loadBookings();
-                checkSeatAvailability();
+                generateSeatMap();
             } else {
                 alert("Failed to cancel booking.");
             }
         } catch (e) { console.error(e); }
     }
 
-    // OPEN EDIT MODAL
     function openEditModal(id) {
         const booking = allBookingsData.find(b => b.bookingId === id);
         if (booking) {
@@ -300,7 +389,6 @@
         }
     }
 
-    // SAVE EDIT
     async function saveEdit() {
         const id = document.getElementById('editBookingId').value;
         const newDate = document.getElementById('editTravelDate').value;
@@ -326,7 +414,7 @@
             if (response.ok) {
                 bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
                 loadBookings();
-                checkSeatAvailability();
+                generateSeatMap();
             } else {
                 const err = await response.json();
                 alert("Error updating: " + JSON.stringify(err));
@@ -339,6 +427,12 @@
         const errorDiv = document.getElementById('errorMessage');
         errorDiv.innerHTML = ''; 
 
+        if (!document.getElementById('selectedSeat').value) {
+            errorDiv.className = "error-msg text-center";
+            errorDiv.innerHTML = "Please select a seat from the map.";
+            return;
+        }
+
         const bookingData = {
             passengerName: document.getElementById('passengerName').value,
             busNumber: document.getElementById('busNumber').value,
@@ -347,7 +441,7 @@
             destination: document.getElementById('destination').value,
             travelDate: document.getElementById('travelDate').value,
             travelTime: document.getElementById('travelTime').value,
-            seatNumber: parseInt(document.getElementById('seatNumber').value),
+            seatNumber: parseInt(document.getElementById('selectedSeat').value),
             ticketFare: parseFloat(document.getElementById('ticketFare').value)
         };
 
@@ -360,16 +454,20 @@
 
             if (response.ok) {
                 this.reset(); 
-                document.getElementById('busNumber').value = "MH-12-1234";
+                document.getElementById('busNumberDisplay').value = "Select Route First";
+                document.getElementById('busNumber').value = "";
                 document.getElementById('ticketFare').value = "";
                 document.getElementById('submitBtn').disabled = true;
+                document.getElementById('selectedSeat').value = "";
+                currentlySelectedSeat = null;
+                document.getElementById('seatMap').innerHTML = ""; 
                 
                 errorDiv.className = "text-success fw-bold text-center mt-3";
                 errorDiv.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Booking Successful!';
                 setTimeout(() => { errorDiv.innerHTML = ''; errorDiv.className = "error-msg text-center"; }, 3000);
 
                 loadBookings(); 
-                checkSeatAvailability();
+                generateSeatMap();
             } else {
                 const errorData = await response.json();
                 errorDiv.className = "error-msg text-center";
@@ -383,7 +481,6 @@
 
     loadCities();
     loadBookings();
-    checkSeatAvailability();
 </script>
 </body>
 </html>

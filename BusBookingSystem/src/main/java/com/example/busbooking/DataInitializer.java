@@ -16,21 +16,19 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+        // Clear existing routes
         routeRepository.deleteAll();
 
-        // We save the city name in both source and destination, 
-        // and the distance from Mumbai as a reference point.
-        // farePerKm is constant for all.
-        
-        routeRepository.save(new Route("Mumbai", "Mumbai", 0, 5.0));
-        routeRepository.save(new Route("Pune", "Pune", 150, 5.0));
-        routeRepository.save(new Route("Nagpur", "Nagpur", 850, 5.0));
-        routeRepository.save(new Route("Delhi", "Delhi", 1400, 5.0));
-        routeRepository.save(new Route("Bangalore", "Bangalore", 980, 5.0));
-        routeRepository.save(new Route("Jaipur", "Jaipur", 1150, 5.0));
-        routeRepository.save(new Route("Goa", "Goa", 590, 5.0));
-        routeRepository.save(new Route("Hyderabad", "Hyderabad", 700, 5.0));
-        routeRepository.save(new Route("Chennai", "Chennai", 1330, 5.0));
+        // Save only the City Name and its Distance from a central point (e.g., Mumbai)
+        routeRepository.save(new Route("Mumbai", 0));
+        routeRepository.save(new Route("Pune", 150));
+        routeRepository.save(new Route("Nagpur", 850));
+        routeRepository.save(new Route("Delhi", 1400));
+        routeRepository.save(new Route("Bangalore", 980));
+        routeRepository.save(new Route("Jaipur", 1150));
+        routeRepository.save(new Route("Goa", 590));
+        routeRepository.save(new Route("Hyderabad", 700));
+        routeRepository.save(new Route("Chennai", 1330));
 
         System.out.println("=================================================");
         System.out.println("City distance data added successfully!");
